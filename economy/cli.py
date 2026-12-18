@@ -75,7 +75,7 @@ def run_experiment(
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="python -m economy",
-        description="Agent Economy Lab - offline simulation, tool-using agent (c-v1/c-v2), evaluation, attribution and before/after comparison",
+        description="Agent Economy Lab - offline simulation, tool-using agent (c-v1/c-v2/c-v2-no-ref), evaluation, attribution and before/after comparison",
     )
     sub = p.add_subparsers(dest="command", required=True)
 

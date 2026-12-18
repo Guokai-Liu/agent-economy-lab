@@ -208,14 +208,14 @@ Mock 故障类型（`--fault-plan`）：`invalid_order_fixed|unfixed`（超 80 �
 
 ### 两个只读工具（`economy/tools/`）
 
-- `forecast_sales()`：近 7 日平均销量与逐日销量、`sold_out` 标志与天数、库存批次及过期日、按策略 B 规则解析公告得到的生效效应 / 撤回 / 今日与明日乘数、冻结经验表、**参考订货量**（即 B 的订单）。
+- `forecast_sales()`：近 7 日平均销量与逐日销量、`sold_out` 标志与天数、库存批次及过期日、按策略 B 规则解析公告得到的生效效应 / 撤回 / 今日与明日乘数、冻结经验表。`c-v1` 和 `c-v2` 额外返回 B 的参考订单，`c-v2-no-ref` 仅额外返回今日预计销量与预计结转。
 - `quote_order(target_day, quantities, preview_mode="upper_bound")`：调用与引擎相同的 `validate_order` 试算：`valid`、**全部** `reasons`、总成本（分/元）、下单后剩余现金、明日库存预览。
   默认 `upper_bound` 完全不变（`surviving_tonight_if_no_sales` / `max_available_tomorrow`，未扣当日销量，供 `c-v1` 回放逐字节兼容）。
-  `preview_mode="projected"`（`c-v2` 使用）复用公开策略 B 规则的 `projected_leftover`，逐 SKU 返回 `projected_leftover_after_today_sales`、
+  `preview_mode="projected"`（`c-v2` 和 `c-v2-no-ref` 使用）复用公开策略 B 规则的 `projected_leftover`，逐 SKU 返回 `projected_leftover_after_today_sales`、
   `incoming_tomorrow`、`projected_available_tomorrow`，并明确标注“已按公开规则扣除今日预计销量与今晚到期品，实际销量揭晓前仍为估算”。
 - 二者只接收当日 `ObservationSnapshot`（冻结模型），拿不到引擎/账本/世界；`tests/test_no_leakage.py` 的 AST 检查覆盖 `economy/tools/`、`economy/llm/` 与策略 C，禁止导入 `engine / world / scenarios / runner / reporting / cli`。
 
-> 因此 **Mock 的 C 与 B 的订单完全一致**（mock 采用参考订货量）——这是刻意的：它证明工具链与校验链没有引入额外偏差，也意味着 **Mock 下 C 的收益不能解读为"大模型更好/更差"**。只有 Live 才可能产生与 B 不同的决策。
+> 旧版 valid Mock 直接采用参考订单。[无参考订单对照](NO_REFERENCE.md) 的 Mock 依据可见信号自行计算，两者都只能验证流程。
 
 ### 可观测性与回放
 
@@ -322,7 +322,7 @@ python -m economy eval --suite retest_v1 --prompt-version c-v1 --run-tag baselin
 | `--mock-profile` / `--fault-plan` | — | 仅 mock；故障计划对每一局生效 |
 | `--max-requests` | `900` | **整批全局**模型请求硬上限，跨局累计；耗尽后所有后续决策回退到 B 并记 `request_budget_exhausted`。全量 eval_v1 理论需 9×29×3 = 783 次 |
 | `--request-timeout` | `60` | live 单次请求超时（秒） |
-| `--prompt-version` | `c-v1` | 已注册的冻结提示词版本（`c-v1` / `c-v2`） |
+| `--prompt-version` | `c-v1` | 已注册的冻结提示词版本（`c-v1` / `c-v2` / `c-v2-no-ref`） |
 | `--out-dir` | `runs/eval_<suite>_<agent_mode>` | 输出目录 |
 | `--run-tag` | 无 | 写入元信息，用于区分改进前 / 后 |
 
@@ -344,7 +344,7 @@ python -m economy eval --suite retest_v1 --prompt-version c-v1 --run-tag baselin
 Mock 报告顶部与 `disclaimer` 都显著标注“**离线模拟响应，不计入真实模型成绩**”；小样本一律声明“仅作探索，不宣称统计显著”。
 Live 模式（以及环境里有密钥时）会对输出目录**全部文件**做密钥扫描并清洗，发现即退出码 3。
 
-> 注意：**Mock 下 C 复现 B（或回退到 B），所以 C−B 恒为 0**——Mock 评测只验证管线、故障注入与预算耗尽行为。只有 Live 才可能出现非零差值。
+> 默认 valid Mock 直接采用 B 的建议订单。无参考订单模式下脚本按可见信号计算，比较结果仅用于验证流程。
 
 ### 短样例核算成本
 
@@ -413,9 +413,9 @@ streamlit run app.py
 
 ### 页面信息结构（单页）
 
-1. **顶部**：项目一句话定位 → 醒目的【合成数据声明】→ 当前实验的**模式横幅**：`真实模型调用`（仅当保存的文件明确且一致地标为 `live` + `is_real_model=true`）/ `离线模拟响应，不计入真实模型成绩`（Mock）/ `仅规则策略` / 字段缺失或矛盾时的“无法确认，按未验证处理”（**绝不当作真实成绩**）。
-2. **侧边栏**：来源（examples / runs）→ 实验 →（批量评测时）视图“批量评测总览 / 单局逐日回放”与「🎯 一键定位最差一局」→ 展示的策略、对比 base / target → 日期滑块；demo 局有「第 8 / 9 / 10 天」快捷按钮；另有「跳到 target−base 最不利分歧日」按钮。
-3. **单局视图**：① KPI 卡片与汇总表（虚拟经营现金；模型 / API 开销与回退**分列**）→ ② 现金 / 缺货 / 报废趋势（Streamlit 原生图表）→ ③ 选中日期的决策回放：当时可见公告 → 现金与库存批次 → 各策略订单与依据 → 策略 C 的工具调用 / 校验 / 纠错 / 回退全过程（含原始 JSON）→ target 对 base 的逐项差异与次日后果（复用 `inspect-diff`）→ 当日结果（评测端）。
+1. **顶部**展示合成数据标识和当前模式。只有同时读取到 `live` 和 `is_real_model=true` 才标为真实模型调用。字段缺失或矛盾时显示未验证。展开「实验口径与数据来源」查看详细说明。
+2. **侧边栏**选择实验、视图、对比基准与对象、详细回放策略和日期。默认 30 天样例对照 A 与 B，快捷查看第 8、9、10 天。故障样例对照 B 与 C，快捷查看第 2、4 天。
+3. **单局视图**先看当天采购和次日销售、缺货、报废。差值取对比对象减去基准，表格依次显示基准和对比对象的数值。展开整局面板可看收益、模型开销与趋势。下方依次回放公告、库存、订单、工具调用、校验与回退、逐项差异和当日结算。
 4. **批量评测视图**：全量明细（**不隐藏输的局**）→ 按情景统计 → 每局 C−B 与胜 / 平 / 负 → 最差一局与其最不利分歧日表 → 一键进入该局逐日回放 → 模型 / API 开销与免责声明。
 
 ### 数据视图层 `economy/ui_data.py`

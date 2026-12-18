@@ -34,8 +34,8 @@ C_V2_SHA256 = "3baad5e128c70321a7d086f70b4014de8710e9fafd7b05deee48c18d7d362f2b"
 
 def test_c_v1_is_frozen_and_c_v2_is_registered_without_editing_c_v1():
     assert DEFAULT_PROMPT_VERSION == PROMPT_VERSION == "c-v1"
-    assert available_prompt_versions() == ["c-v1", "c-v2"]
-    assert set(PROMPT_VERSIONS) == {"c-v1", "c-v2"}
+    assert available_prompt_versions() == ["c-v1", "c-v2", "c-v2-no-ref"]
+    assert set(PROMPT_VERSIONS) == {"c-v1", "c-v2", "c-v2-no-ref"}
     assert get_system_prompt("c-v1") == SYSTEM_PROMPT
     assert hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest() == C_V1_SHA256
     assert PROMPT_VERSIONS["c-v1"] == SYSTEM_PROMPT
@@ -73,7 +73,7 @@ def test_a_new_registered_version_is_used_and_labelled_without_touching_c_v1():
         assert hashlib.sha256(PROMPT_VERSIONS["c-v1"].encode("utf-8")).hexdigest() == C_V1_SHA256
     finally:
         del PROMPT_VERSIONS["c-v-test"]
-    assert available_prompt_versions() == ["c-v1", "c-v2"]
+    assert available_prompt_versions() == ["c-v1", "c-v2", "c-v2-no-ref"]
 
 
 def test_c_v2_uses_its_own_prompt_and_is_logged_without_touching_c_v1():

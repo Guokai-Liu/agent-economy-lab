@@ -1,0 +1,10 @@
+scenario,seed,a_yuan,b_yuan,c_v1_yuan,c_v1_fallback_days,c_v1_requests
+steady,101,2311,2311,2163,2,87
+steady,102,2598,2598,2221,4,87
+steady,103,2425,2425,2290,2,87
+sudden_closure,101,2313,2463,2405,3,87
+sudden_closure,102,2617,2775,2304,1,87
+sudden_closure,103,2430,2535,2369,4,87
+retraction_overlap,101,2374,2436,2139,4,87
+retraction_overlap,102,2603,2661,2382,5,87
+retraction_overlap,103,2462,2524,2327,2,87

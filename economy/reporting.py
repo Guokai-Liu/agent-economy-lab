@@ -236,11 +236,16 @@ def _tool_summary(call: dict) -> str:
     if "error" in res:
         return f"工具错误 {res['error']}: {res.get('detail', '')}"
     if call["name"] == "forecast_sales":
-        ref = res["reference_order"]
         eff = ",".join(f"{e['announcement_id']}({e['kind']}第{min(e['days'])}-{max(e['days'])}天)" for e in res["announcement_hints"]["effects"]) or "无"
         retracted = res["announcement_hints"]["retracted_announcement_ids"]
         extra = f"; 已撤回 {','.join(retracted)}" if retracted else ""
-        return f"参考订货量 {_short(ref['quantities'])}; 公告效应 {eff}{extra}"
+        if "reference_order" in res:
+            return f"参考订货量 {_short(res['reference_order']['quantities'])}; 公告效应 {eff}{extra}"
+        leftovers = {
+            sku: row.get("projected_leftover_after_today_sales")
+            for sku, row in res.get("per_sku", {}).items()
+        }
+        return f"公开预计结转 {_short(leftovers)}; 公告效应 {eff}{extra}"
     if call["name"] == "quote_order":
         reasons = f" reasons={res['reasons']}" if res["reasons"] else ""
         return f"valid={res['valid']}{reasons} 总成本 ¥{res['total_cost_yuan']} 剩余现金 ¥{res['cash_after_yuan']}"

@@ -3,17 +3,20 @@
 Inputs: today's ObservationSnapshot only.  It reuses strategy B's public rules
 (announcement parser + frozen empirical multiplier table) to produce hints and a
 *reference order*; it never sees demand, true multipliers or true event days.
+``include_reference=False`` (c-v2-no-ref) omits that reference order and returns
+only public forecast/projection fields.
 """
 
 from __future__ import annotations
 
+import math
 from fractions import Fraction
 from typing import Any
 
 from economy.models import ObservationSnapshot
 from economy.ordering import order_cost_cents
 from economy.strategies.b_announcement import AnnouncementRuleStrategy
-from economy.strategies.common import DEFAULT_PARAMS, history_baseline
+from economy.strategies.common import DEFAULT_PARAMS, history_baseline, project_leftover
 from economy.strategies.empirical import EMPIRICAL_MULTIPLIERS
 from economy.strategies.parser import multiplier, resolve_effects
 
@@ -24,11 +27,18 @@ def _f(x: Fraction | int) -> float:
     return round(float(Fraction(x)), 4)
 
 
-def forecast_sales(snapshot: ObservationSnapshot) -> dict[str, Any]:
+def forecast_sales(snapshot: ObservationSnapshot, include_reference: bool = True) -> dict[str, Any]:
+    """Public sales forecast for the current snapshot.
+
+    ``include_reference=False`` (the c-v2-no-ref tool profile) omits the
+    strategy-B reference order entirely.  Instead, each SKU gets the public
+    pieces of that calculation: today's expected sales and the projected
+    leftover after those sales and tonight's expiry.  No recommendation is
+    computed or returned in that mode.
+    """
     day, target = snapshot.day, snapshot.day + 1
     recent = sorted(snapshot.sales_history, key=lambda h: h.day)[-RECENT_DAYS:]
     resolved = resolve_effects(snapshot.announcements)
-    reference = AnnouncementRuleStrategy().decide(snapshot)  # B rules on the same snapshot
     unit_costs = {s.sku: s.unit_cost_cents for s in snapshot.catalog}
 
     per_sku: dict[str, Any] = {}
@@ -54,6 +64,13 @@ def forecast_sales(snapshot: ObservationSnapshot) -> dict[str, Any]:
             "stock_batches": batches,
             "stock_total": sum(b["units"] for b in batches),
         }
+        if not include_reference:
+            expected_today = math.ceil(history_baseline(snapshot, sku, DEFAULT_PARAMS)
+                                       * multiplier(resolved.effects, day, sku))
+            per_sku[sku]["expected_sales_today"] = expected_today
+            per_sku[sku]["projected_leftover_after_today_sales"] = project_leftover(
+                [b for b in snapshot.inventory if b.sku == sku], expected_today, day
+            )
 
     effects = [
         {
@@ -79,14 +96,17 @@ def forecast_sales(snapshot: ObservationSnapshot) -> dict[str, Any]:
         "note": "multiple effects on the same SKU and day MULTIPLY; a retracted announcement's effect is removed",
     }
 
-    ref_trace = reference.trace["per_sku"]
-    return {
+    result: dict[str, Any] = {
         "day": day,
         "target_day": target,
         "cash_cents": snapshot.cash_cents,
         "per_sku": per_sku,
         "announcement_hints": hints,
-        "reference_order": {
+    }
+    if include_reference:
+        reference = AnnouncementRuleStrategy().decide(snapshot)  # B rules on the same snapshot
+        ref_trace = reference.trace["per_sku"]
+        result["reference_order"] = {
             "method": "strategy_B_rules",
             "quantities": dict(reference.quantities),
             "cited_announcement_ids": list(reference.cited_announcement_ids),
@@ -100,6 +120,6 @@ def forecast_sales(snapshot: ObservationSnapshot) -> dict[str, Any]:
                 }
                 for s in skus
             },
-        },
-        "caveat": "units_sold is censored by stock: on sold_out days true demand may be higher",
-    }
+        }
+    result["caveat"] = "units_sold is censored by stock: on sold_out days true demand may be higher"
+    return result

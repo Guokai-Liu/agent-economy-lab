@@ -34,8 +34,8 @@ def quote_order(
     """Dry-run an order, optionally with a sales-projected tomorrow-stock preview.
 
     ``upper_bound`` (the default, kept byte-identical for c-v1) is the raw
-    no-sales upper bound.  ``projected`` reuses the PUBLIC strategy-B rule
-    (via ``forecast_sales``'s ``projected_leftover``) and deducts today's
+    no-sales upper bound.  ``projected`` uses ``forecast_sales``'s public
+    per-SKU expected-sales/projected-leftover fields and deducts today's
     expected sales + batches expiring tonight.  It only reads the snapshot.
     """
     if preview_mode not in PREVIEW_MODES:
@@ -61,11 +61,13 @@ def quote_order(
 
     projected_by_sku: dict[str, int] = {}
     if preview_mode == "projected":
-        # The strategy-B reference order traces the SAME public projected_leftover
-        # used by forecast_sales: expected sales are computed from the snapshot's
-        # visible history + announcements, then FIFO-sold before tonight's expiry.
-        reference = forecast_sales(snapshot)["reference_order"]["per_sku"]
-        projected_by_sku = {sku: int(row["projected_leftover"]) for sku, row in reference.items()}
+        # Use the public projection fields only: no reference order is needed to
+        # dry-run a quote.  Expected sales come from visible history + resolved
+        # announcements, then stock is FIFO-sold before tonight's expiry.
+        public_rows = forecast_sales(snapshot, include_reference=False)["per_sku"]
+        projected_by_sku = {
+            sku: int(row["projected_leftover_after_today_sales"]) for sku, row in public_rows.items()
+        }
 
     preview: dict[str, Any] = {}
     for spec in snapshot.catalog:

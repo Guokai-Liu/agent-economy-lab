@@ -150,6 +150,12 @@ def badge_from_agent(agent: dict[str, Any] | None) -> ModeBadge:
         return ModeBadge("real", f"真实模型调用 · model_id={model} · prompt={prompt}",
                          LIVE_NOTICE + "；回退日按策略 B 的订单计入 C 的成绩（系统口径 Agent+回退）。", **meta)
     if mode == "mock" and real is False:
+        if prompt == "c-v2-no-ref":
+            detail = (
+                "Mock 模型是由消息决定的确定性脚本：valid 配置下只按 forecast_sales 的公开字段独立计算订单，"
+                "不读取参考订单；fault 配置下按计划注入故障。它只验证无参考订单管线、校验与回退，不衡量任何模型能力。"
+            )
+            return ModeBadge("mock", f"{MOCK_NOTICE}（model_id={model} · prompt={prompt}）", detail, **meta)
         return ModeBadge("mock", f"{MOCK_NOTICE}（model_id={model} · prompt={prompt}）",
                          "Mock 模型是由消息决定的确定性脚本：valid 配置下 C 复现 B 的参考订货量，fault 配置下按计划注入故障。"
                          "它只验证管线、校验与回退，不衡量任何模型能力。", **meta)

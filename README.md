@@ -1,9 +1,17 @@
 # Agent Economy Lab
 
 [![CI](https://github.com/Guokai-Liu/agent-economy-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Guokai-Liu/agent-economy-lab/actions/workflows/ci.yml)
-[实验报告](REPORT.md) · [两分钟回放](docs/DEMO_SCRIPT.md) · [命令与技术参考](docs/GUIDE.md)
+[实验报告](REPORT.md) · [两分钟回放](docs/DEMO_SCRIPT.md) · [无参考订单对照](docs/NO_REFERENCE.md) · [命令与技术参考](docs/GUIDE.md)
 
 **一个能调用工具的 LLM Agent，能比规则策略更会补货吗？**
+
+第一次跑完 9 局，Agent 全部输给了规则策略。沿着一张订单回查，发现它把“最多能剩多少”理解成了“明早预计剩多少”。调整库存预览和交单提示后，在另 3 局同种子配对中，新版相对旧版平均每局多赚 **369.67 模拟元**。两版都能看到规则策略的建议订单，因此还需要检验它对建议的依赖程度。
+
+![同一批三局历史复测，旧版相对规则分别为负140、负258、负201，新版为正224、正133、正153](docs/results/paired.svg)
+
+[复算图表](docs/results/) · [从第一天的少订追到次日缺货](REPORT.md#failure) · [本地体验](#本地体验)
+
+## 经营规则
 
 在一家模拟的校园便利店里，每天早上要为明天订饭团、面包和水。下单时还不知道今天能卖多少，饭团当晚就会过期，学校也可能临时撤回公告。三种策略在相同的需求和公告序列下各经营 30 天，比较净收益、缺货与报废。
 
@@ -31,18 +39,17 @@
 
 **主评测** · `eval_v1` 的 9 局中，`c-v1` 全部落后于 B，平均每局少赚 ¥236.44。这批数据用于分析失败。
 
-**配对复测** · 在另一组需求序列上，让同一个模型分别运行两个版本。下表是每局 Agent 相对 B 的净收益差，正数表示 Agent 收益更高。
-
-| 场景（均为 seed 201） | c-v1 − B | c-v2 − B | 版本间变化 |
-|---|---:|---:|---:|
-| 日常经营 | −¥140 | +¥224 | +¥364 |
-| 食堂临时停业 | −¥258 | +¥133 | +¥391 |
-| 公告撤回与事件重叠 | −¥201 | +¥153 | +¥354 |
-| **每局平均** | **−¥199.67** | **+¥170.00** | **+¥369.67** |
+**配对复测** · 上图使用 `retest_v1` 的同一批 3 局。相对 B 的每局平均净收益差从 −¥199.67 变成 +¥170.00。计算改进幅度时只使用这三对结果，主评测的 9 局不参与配对。
 
 三局合计，回退从 7/87 个决策日降至 0/87，缺货从 1,072 件降至 477 件。也有代价：饭团缺货增加了 38 件，模型多用了 46,639 个 token。[查看分商品表现、延迟与请求量](REPORT.md#paired)
 
 > 使用 `deepseek-v4.1-flash-1214` 实际调用模型，经营数据全部合成。复测只跑了 `retest_v1` 的 3/9 局，每个版本每局运行一次。多项改动同时生效，无法单独归因，也不能据此推断真实门店收益。公开仓库提供报告和 Mock 样例，未包含 Live 原始日志。
+
+## 隐藏建议订单后，Agent 还能自己下单吗？
+
+`c-v1` 和 `c-v2` 的预测工具会给出 B 的参考订单。新增的 [`c-v2-no-ref`](docs/NO_REFERENCE.md) 隐藏这张订单，保留历史销量、公告倍率和预计结转量。Agent 依旧能试算自己提出的订单，校验失败仍按原规则纠错或回退到 B。
+
+**当前只验证了离线流程。** Mock 根据可见信息计算订货量，在上述三个场景中与 B 打平，87 个决策日均未回退。这个结果说明脚本可从保留的信号重建相同决策，真实模型能否做到仍未知。
 
 ## 本地体验
 
@@ -57,6 +64,10 @@ python -m pip install -e ".[dev,ui]"
 python -m streamlit run app.py
 ```
 
+默认打开第 8 天。食堂即将停业，B 比 A 多订 6 个饭团和 4 个面包。次日多卖了 4 个面包，额外订的 6 个饭团全部报废。侧栏切换日期或策略，即可核对每种商品的订单、销售与损耗。
+
+![离线回放的第 8 至 9 天，B 比 A 少缺货 4 件，多报废 6 件](docs/replay.png)
+
 在侧栏选择 `examples` → `demo_seed42_days10_fault`。第 2 天可以看到一次成功纠错，第 4 天可以看到规则策略接管。页面只读取已有回放。[跟着演示操作](docs/DEMO_SCRIPT.md)
 
 **只用终端**也能核对一笔账。停止页面后，在同一环境里运行：
@@ -66,6 +77,21 @@ python -m economy inspect-diff examples/demo_seed42_days30_mock --base A --targe
 ```
 
 预期看到 B 比 A 多收入 ¥176、多采购 ¥138，净收益多 ¥38。这个离线样例中的 Mock Agent 模仿 B，适合检查执行流程，不能用来验证上面的模型成绩。
+
+<details>
+<summary>用 Mock 对比有、无参考订单两种模式</summary>
+
+在仓库根目录运行。产物写入本地 `runs/`，再次运行时请选用新的输出目录。
+
+```bash
+python -m economy eval --suite retest_v1 --seeds 201 --agent-mode mock --prompt-version c-v2 --out-dir runs/with-ref
+python -m economy eval --suite retest_v1 --seeds 201 --agent-mode mock --prompt-version c-v2-no-ref --out-dir runs/no-ref
+python -m economy compare runs/with-ref runs/no-ref
+```
+
+两组各运行 3 局、261 次模拟请求。比较输出包含每局净收益差、回退天数和请求数。只复算历史报告则运行 `python docs/results/reproduce.py`，无需安装依赖。
+
+</details>
 
 ## 从代码追踪一张订单
 

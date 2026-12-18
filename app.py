@@ -12,6 +12,8 @@ without Streamlit); this file only lays it out.
 
 from __future__ import annotations
 
+from html import escape
+
 import pandas as pd
 import streamlit as st
 
@@ -89,25 +91,78 @@ def _strat_key(prefix: str, names) -> str:
     return f"{prefix}_{''.join(names)}"
 
 
-def _banner(badge) -> None:
-    if badge.kind == "real":
-        st.info(f"🟢 **{badge.headline}**\n\n{badge.detail}")
-    elif badge.kind == "mock":
-        st.warning(f"🟠 **{badge.headline}**\n\n{badge.detail}")
-    elif badge.kind == "rules_only":
-        st.info(f"⚪ **{badge.headline}**\n\n{badge.detail}")
-    else:
-        st.error(f"❓ **{badge.headline}**\n\n{badge.detail}")
-
-
 def _header(badge) -> None:
-    st.title("🍙 Agent Economy Lab")
-    st.markdown(
-        "校园便利店补货决策实验：同一份**不可变**的合成需求与公告，让「A 历史规则 / B 公告规则 / C 工具型 Agent」各自经营，"
-        "回放某一天的**采购建议、实际订单与后果**。重点看：公告 → 工具返回 → 下单 → 次日结果。"
-    )
-    st.warning(f"**【合成数据声明】** {SYNTHETIC_NOTICE}")
-    _banner(badge)
+    st.markdown("""
+<style>
+.block-container {padding-top: 3.5rem;}
+.lab-top {display:flex; align-items:center; gap:14px; flex-wrap:wrap;}
+.lab-top strong {font-size:1.65rem; letter-spacing:-.8px;}
+.lab-top span {color:#126257; background:#e3f4ee; padding:4px 11px;
+               border-radius:6px; font-size:.82rem; font-weight:600;}
+.lab-card {background:#102f34; color:#fff; padding:23px 27px; border-radius:16px;}
+.lab-card small {font:600 .8rem monospace; letter-spacing:.05em; color:#9bdfcc;}
+.lab-title {font-size:1.35rem; font-weight:650; margin:8px 0 4px;}
+.lab-card .lab-sub {font-size:.9rem; color:#c2d9dc;}
+.lab-nums {display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+           gap:16px; margin-top:18px; border-top:1px solid #486268; padding-top:16px;}
+.lab-nums b {display:block; font-size:1.6rem; color:#f5d39d; font-variant-numeric:tabular-nums;}
+.lab-nums span {font-size:.84rem; color:#e3eeee;}
+</style>
+<div class="lab-top"><strong>Agent Economy Lab</strong><span>校园便利店 · 补货回放</span></div>
+""", unsafe_allow_html=True)
+    if badge.kind == "unknown":
+        st.error(badge.headline)
+    else:
+        st.markdown(f"**合成数据**　/　{badge.headline}")
+    with st.expander("实验口径与数据来源"):
+        st.write(SYNTHETIC_NOTICE)
+        st.write(badge.detail)
+        st.write("A 按历史销量补货，B 加入校园公告，C 通过工具调用提交订单。回放只读，模型下单时看不到次日结果。")
+
+
+def _decision_summary(ep, day, base, target, detail) -> None:
+    """Compare saved daily rows, including the outcomes unavailable at order time."""
+    if base == target:
+        st.info("选择两种不同策略，可对照订单与次日销售。")
+        return
+    if day == ep.days:
+        st.info("今天是最后一个营业日，只结算销售，不再为明天订货。")
+        return
+    today = [ep.rows[n][day] for n in (base, target)]
+    tomorrow = [ep.rows[n][day + 1] for n in (base, target)]
+
+    def diff(rows, key):
+        return rows[1][key] - rows[0][key]
+
+    def change(key):
+        return sum(diff(tomorrow, f"{sku}_{key}") for sku in SKUS)
+
+    metrics = [
+        ("今日采购支出", fmt_signed(diff(today, "order_cost_cents"))),
+        ("次日销售收入", fmt_signed(diff(tomorrow, "revenue_cents"))),
+        ("次日缺货", f"{change('unmet'):+d} 件"),
+        ("次日报废", f"{change('expired'):+d} 件"),
+    ]
+    items = "".join(f"<div><span>{label}</span><b>{value}</b></div>" for label, value in metrics)
+    titles = " · ".join(a["title"] for a in detail["new_announcements"])
+    title = escape(titles or "今天没有新公告")
+    st.markdown(f"""
+<div class="lab-card">
+<small>DAY {day:02d} → {day + 1:02d}　 /　 {escape(target)} − {escape(base)}</small>
+<div class="lab-title">{title}</div>
+<div class="lab-sub">第 {day} 天早晨下单，次日到货。以下差值均为策略 {escape(target)} 减去策略 {escape(base)}。</div>
+<div class="lab-nums">{items}</div>
+</div>""", unsafe_allow_html=True)
+    st.caption("次日结果也受此前库存影响。采购和销售分属两个营业日，不能直接相减当作单笔利润。")
+    order_rows = []
+    for sku in SKUS:
+        row = {"商品": SKU_ZH[sku]}
+        for field, label, rows in [("ordered_for_next_day", "今日订货", today),
+                                   ("sold", "次日售出", tomorrow), ("unmet", "次日缺货", tomorrow),
+                                   ("expired", "次日报废", tomorrow)]:
+            row[f"{label}  {base} / {target}"] = "  /  ".join(str(r[f"{sku}_{field}"]) for r in rows)
+        order_rows.append(row)
+    st.dataframe(pd.DataFrame(order_rows), hide_index=True, width="stretch")
 
 
 # ------------------------------------------------------------------------ sidebar
@@ -155,19 +210,25 @@ def _sidebar():
         st.session_state["day"] = default_day(ep)
     st.session_state["day"] = min(max(1, int(st.session_state.get("day", 1))), max(1, ep.days))
 
-    st.sidebar.divider()
-    names = st.sidebar.multiselect("展示的策略", ep.strategies, default=ep.strategies, key=_strat_key("strats", ep.strategies)) or list(ep.strategies)
-    base_default = "B" if "B" in ep.strategies else ep.strategies[0]
-    target_default = "C" if "C" in ep.strategies else ep.strategies[-1]
-    base = st.sidebar.selectbox("对比基准 base", ep.strategies, index=ep.strategies.index(base_default), key=_strat_key("base", ep.strategies))
-    target = st.sidebar.selectbox("对比对象 target", ep.strategies, index=ep.strategies.index(target_default), key=_strat_key("target", ep.strategies))
+    demo = ref.name == "demo_seed42_days30_mock"
+    base_default, target_default = ("A", "B") if demo else ("B", "C")
+    labels = {"A": "A　历史规则", "B": "B　公告规则", "C": "C　工具型 Agent"}
 
-    st.sidebar.divider()
+    def choose(label, default, fallback):
+        return st.sidebar.selectbox(label, ep.strategies,
+                                    index=ep.strategies.index(default) if default in ep.strategies else fallback,
+                                    format_func=lambda name: labels.get(name, name), key=f"{label}::{ref.key}")
+
+    base = choose("对比基准", base_default, 0)
+    target = choose("对比对象", target_default, len(ep.strategies) - 1)
+    names = st.sidebar.multiselect("详细回放展示策略", ep.strategies, default=ep.strategies,
+                                   key=_strat_key("strats", ep.strategies)) or list(ep.strategies)
+
     if ep.days > 1:
         st.sidebar.slider("查看日期（第几天）", 1, ep.days, key="day")
-    shortcuts = quick_days(ep)
+    shortcuts = [2, 4] if ref.name == "demo_seed42_days10_fault" and ep.days >= 4 else quick_days(ep)
     if shortcuts:
-        st.sidebar.caption("演示剧情：快速跳到")
+        st.sidebar.caption("关键日期")
         for col, d in zip(st.sidebar.columns(len(shortcuts)), shortcuts):
             col.button(f"第{d}天", key=f"quick_{d}", on_click=_set_day, args=(d,), width="stretch")
     records = _records(str(ep_path), path_signature(ep_path), base, target) if base != target else {}
@@ -176,7 +237,6 @@ def _sidebar():
     st.sidebar.button(f"📉 跳到 {target}−{base} 最不利分歧日", key="btn_worst_day", on_click=_set_day, args=(worst_day or 1,),
                       disabled=worst_day is None, width="stretch",
                       help="当日净现金流差(target−base)最小的一天；没有不利日时按钮不可用")
-    st.sidebar.divider()
     st.sidebar.caption("🔒 只读回放：本页不会发起任何模型请求，无需密钥，不产生费用。")
     sel.update(mode="episode", ep=ep, ep_path=ep_path, names=names, base=base, target=target, records=records,
                day=st.session_state["day"], badge=ep.badge)
@@ -240,7 +300,7 @@ def _episode_overview(ep, names) -> None:
     with t_exp:
         st.line_chart(_series(ep, "expired_units", names))
     if len(names) > 1:
-        st.caption("线条重合表示这些策略当天账面相同（例如离线 Mock 的 C 复现 B）。")
+        st.caption("线条重合表示这些策略当天账面相同。")
 
 
 def _inv_table(batches) -> pd.DataFrame:
@@ -274,7 +334,7 @@ def _agent_panel(name: str, v: dict) -> None:
 
 def _compare_panel(d: dict) -> None:
     base, target, c = d["base"], d["target"], d["comparison"]
-    st.markdown(f"##### ⑤ {target} 对 {base} 的逐项差异（target − base；现金流为负 = {target} 更不利）")
+    st.markdown(f"##### ⑤ 逐项差异（{target} − {base}）")
     if c is None:
         st.caption("所选的 base / target 没有可用的对比记录（需要两个不同的策略）。")
         return
@@ -298,11 +358,9 @@ def _compare_panel(d: dict) -> None:
     st.caption("当日净现金流同时受当日采购与前几日库存影响：多订货的那天常为负，卖出去的次日常为正——请连同次日差一起读。")
 
 
-def _day_panel(ep, day: int, names, base: str, target: str, records) -> None:
-    d = day_detail(ep, day, names, base, target, records)
+def _day_panel(day, names, d) -> None:
     st.subheader(f"第 {day} 天 {d['weekday']} · 决策回放")
-    if d["is_last_day"]:
-        st.info("最后一天不下单（D-04）；这里只展示当日销售结果。")
+
 
     st.markdown("##### ① 当时可见的公告（只含 id / 发布日 / 标题 / 正文 / 撤回引用）")
     new_ids = {a["id"] for a in d["new_announcements"]}
@@ -416,7 +474,7 @@ def _eval_overview(ov, sel) -> None:
             "下单差异 C−B": " ".join(f"{SKU_ZH.get(s, s)}{v:+d}" for s, v in r["order_diff"].items() if v) or "无",
         } for r in wt["top_days"]]), hide_index=True, width="stretch")
     else:
-        st.info("该局没有 C 相对 B 现金流更差的日子（离线 Mock 下 C 复现 B，因此 C−B 恒为 0；真实模型评测才可能出现非零差异）。")
+        st.info("该局没有 C 相对 B 现金流更差的日子。")
     cmds = ov["worst_commands"]
     if cmds.get("replay"):
         st.code("\n".join(c for c in (cmds["replay"], cmds["inspect"]) if c), language="bash")
@@ -454,10 +512,12 @@ def main() -> None:
         _eval_overview(sel["ov"], sel)
         return
     ep = sel["ep"]
-    st.caption(f"当前实验：`{display_path(sel['ref'].path)}`" + (f" → `{sel['ep_path'].name}`" if sel["ref"].kind == "eval" else ""))
-    _episode_overview(ep, sel["names"])
-    st.divider()
-    _day_panel(ep, sel["day"], sel["names"], sel["base"], sel["target"], sel["records"])
+    day, base, target = sel["day"], sel["base"], sel["target"]
+    detail = day_detail(ep, day, sel["names"], base, target, sel["records"])
+    _decision_summary(ep, day, base, target, detail)
+    with st.expander(f"整局收益、模型开销与趋势　·　{ep.scenario} / seed {ep.seed} / {ep.days} 天"):
+        _episode_overview(ep, sel["names"])
+    _day_panel(day, sel["names"], detail)
     st.divider()
     st.caption("只读回放 · 合成数据 · 不含任何密钥。图表与表格来自已保存的 daily.csv / replay.jsonl / summary.json。")
 

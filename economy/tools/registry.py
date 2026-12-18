@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from typing import Any
 
 from pydantic import ValidationError
@@ -50,6 +51,16 @@ TOOL_DEFINITIONS: tuple[dict[str, Any], ...] = (
     },
 )
 
+# c-v2-no-ref: same two read-only tools, but no forecast description that
+# advertises a reference order.  The result itself also omits `reference_order`.
+TOOL_DEFINITIONS_NO_REFERENCE: tuple[dict[str, Any], ...] = copy.deepcopy(TOOL_DEFINITIONS)
+TOOL_DEFINITIONS_NO_REFERENCE[0]["function"]["description"] = (
+    "只读。无参数。返回: 各商品近7日平均销量与逐日销量序列、sold_out(售罄)标志与天数、"
+    "当前库存批次及过期日; 按公开公告规则解析得到的生效效应/撤回/今日与明日乘数; "
+    "per_sku.expected_sales_today(今日预计销量) 与 "
+    "per_sku.projected_leftover_after_today_sales(扣除今日预计销量与今晚到期品后的预计结转)。"
+)
+
 
 def _strict_int(v: Any) -> bool:
     return isinstance(v, int) and not isinstance(v, bool)
@@ -58,15 +69,22 @@ def _strict_int(v: Any) -> bool:
 class ToolBox:
     """Bound to ONE day's snapshot; ``call`` is a pure function of (snapshot, name, args)."""
 
-    def __init__(self, snapshot: ObservationSnapshot, *, preview_mode: str = "upper_bound"):
+    def __init__(
+        self,
+        snapshot: ObservationSnapshot,
+        *,
+        preview_mode: str = "upper_bound",
+        include_reference: bool = True,
+    ):
         if preview_mode not in PREVIEW_MODES:
             raise ValueError(f"unknown preview_mode '{preview_mode}'; available: {', '.join(PREVIEW_MODES)}")
         self._snapshot = snapshot
         self._preview_mode = preview_mode
+        self._include_reference = include_reference
 
     def call(self, name: str, arguments: Any) -> dict[str, Any]:
         if name == "forecast_sales":
-            return forecast_sales(self._snapshot)
+            return forecast_sales(self._snapshot, include_reference=self._include_reference)
         if name == "quote_order":
             if not isinstance(arguments, dict):
                 return {"error": "invalid_arguments", "detail": "arguments must be a JSON object"}

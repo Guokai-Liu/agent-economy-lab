@@ -36,7 +36,7 @@ from economy.runner import EpisodeResult, run_episode
 from economy.scenarios import build_scenario
 from economy.scenarios.suites import get_suite
 from economy.strategies import make_strategy
-from economy.strategies.c_agent import DEFAULT_PROMPT_VERSION, RequestBudget
+from economy.strategies.c_agent import DEFAULT_PROMPT_VERSION, NO_REFERENCE_PROMPT_VERSIONS, RequestBudget
 
 EVAL_DEFAULT_MAX_REQUESTS = 900  # 9 episodes x 29 decision days x 3 requests = 783, plus headroom
 EVAL_SYSTEM_LABEL = "Agent+回退"
@@ -271,10 +271,17 @@ def build_summary(settings: EvalSettings, rows: list[dict[str, Any]], extras: li
     mock = not adapter.is_real_model
     disclaimer = EVAL_SMALL_SAMPLE_DISCLAIMER
     if mock:
-        disclaimer = (
-            f"{EVAL_MOCK_DISCLAIMER}。Mock 下 C 复现 B 的参考订货量(或回退到 B)，C−B 差值只反映管线、故障注入与预算耗尽，"
-            "不反映任何模型能力。" + disclaimer
-        )
+        if settings.prompt_version in NO_REFERENCE_PROMPT_VERSIONS:
+            disclaimer = (
+                f"{EVAL_MOCK_DISCLAIMER}。此 prompt_version 不向模型提供参考订单；Mock 只按 forecast_sales 的公开字段"
+                "独立计算订单(或回退到 B)。C−B 差值只反映无参考订单管线、故障注入与预算耗尽，不反映任何模型能力。"
+                + disclaimer
+            )
+        else:
+            disclaimer = (
+                f"{EVAL_MOCK_DISCLAIMER}。Mock 下 C 复现 B 的参考订货量(或回退到 B)，C−B 差值只反映管线、故障注入与预算耗尽，"
+                "不反映任何模型能力。" + disclaimer
+            )
     suite = get_suite(settings.suite)
     return {
         "schema": "eval_summary/v1",
@@ -364,7 +371,13 @@ def render_report(settings: EvalSettings, rows: list[dict[str, Any]], summary: d
     L.append(f"# Agent Economy Lab · M3 评测报告 · {summary['suite']}{tag}")
     L.append("")
     if mock:
-        L.append(f"> ⚠ **{EVAL_MOCK_DISCLAIMER}**（`agent_mode: mock`，`is_real_model: false`）。Mock 下 C 复现 B，本报告只验证评测基建，不是任何模型的成绩。")
+        if summary["prompt_version"] in NO_REFERENCE_PROMPT_VERSIONS:
+            L.append(
+                f"> ⚠ **{EVAL_MOCK_DISCLAIMER}**（`agent_mode: mock`，`is_real_model: false`）。"
+                "此版本不向模型提供参考订单；Mock 只按公开字段独立计算，本报告只验证无参考订单管线，不是任何模型的成绩。"
+            )
+        else:
+            L.append(f"> ⚠ **{EVAL_MOCK_DISCLAIMER}**（`agent_mode: mock`，`is_real_model: false`）。Mock 下 C 复现 B，本报告只验证评测基建，不是任何模型的成绩。")
     else:
         L.append(f"> ℹ 真实模型调用（`agent_mode: live`，`is_real_model: true`，`model_id: {summary['model_id']}`）。")
     L.append("> 合成数据，不代表真实商店收益。小样本仅作探索，不宣称统计显著；不在此处下任何主观结论。")

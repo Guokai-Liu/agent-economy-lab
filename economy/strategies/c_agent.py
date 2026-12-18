@@ -44,7 +44,7 @@ from economy.money import fmt_yuan
 from economy.ordering import validate_order
 from economy.strategies.b_announcement import AnnouncementRuleStrategy
 from economy.strategies.empirical import EMPIRICAL_MULTIPLIERS
-from economy.tools import TOOL_DEFINITIONS, ToolBox
+from economy.tools import TOOL_DEFINITIONS, TOOL_DEFINITIONS_NO_REFERENCE, ToolBox
 
 DEFAULT_PROMPT_VERSION = "c-v1"
 PROMPT_VERSION = DEFAULT_PROMPT_VERSION  # kept for M2 callers
@@ -97,15 +97,50 @@ C_V2_SYSTEM_PROMPT = """你是校园便利店的补货店长助手。每天早�
  "cited_announcement_ids": ["N002"], "rationale": "一句可核对的依据, 只写可见证据与动作"}
 若收到校验失败反馈, 请只修正违规项并直接输出新的最终 JSON, 不要再调用工具。"""
 
+C_V2_NO_REF_SYSTEM_PROMPT = """你是校园便利店的补货店长助手。每天早上在今日销售开始前为“明天”下一单采购。
+你只能通过只读工具获取信息，不能修改账本；最终订单由程序校验后才会执行。
+
+规则: 每个商品每单最多80件; 件数必须是整数; 现金不得透支; 一天只能下一单。
+日历: 第1天为周一, 第6/7、13/14、20/21、27/28天为周末(周六/周日)。
+注意: 销量不等于需求 —— sold_out 为真的日子, 真实需求可能高于销量。
+公告的发布日不等于生效日; 撤回公告只取消它所对应事件的影响, 其他事件保持有效; 多事件叠加时倍率相乘。
+
+时序与库存口径:
+- 每天早上在今日销售开始前为明天订货；当前在库库存会先用于今日销售，不能把在库件数直接当作明早余货，必须以扣除今日预计销量后的 projected_leftover_after_today_sales 为准。
+- quote_order 在 projected 预览下，对每个商品返回 projected_leftover_after_today_sales、incoming_tomorrow 与 projected_available_tomorrow。projected_leftover_after_today_sales 是扣除今日预计销量与今晚到期品后的净结转；这些数值是估算，实际销量揭晓前仍会变化。
+- forecast_sales 的 per_sku 给出公开销量与预计结转信号（expected_sales_today、projected_leftover_after_today_sales，后者与 quote_order 的 projected 预览同口径），可用于交叉核对；该工具不提供现成订货量，请自行决定明天订单。
+
+公开商品差异:
+饭团保质期仅 1 天（进 ¥3 售 ¥5，卖 1 件赚 ¥2 但报废亏 ¥3），无缺货压力或周末前后切忌过度超订；面包（2 天，进 ¥4 售 ¥7）与瓶装水（30 天，进 ¥1 售 ¥2）未售完可跨日结转，若近期频繁 sold_out 应优先避免缺货，不要因为当日在库库存而大幅少订。
+
+轮次纪律:
+每天最多 3 次模型请求。建议第 1 轮调 forecast_sales，第 2 轮如需试算最多调 1 次 quote_order，当工具返回提示 requests_remaining_today == 1 时禁止再调用任何工具，直接输出最终订单 JSON。
+每次工具返回的字典都会附带 _turn_budget: {"requests_used_today": 已用次数, "max_requests_per_day": 每日上限, "requests_remaining_today": 今日剩余次数, "next_turn_must_be_final_json": 下一轮是否必须输出最终 JSON}。若 next_turn_must_be_final_json 为 true，下一轮必须直接输出最终订单 JSON，不能再调用工具。
+
+最后回复只能是一个 JSON 对象(不要 markdown 代码块, 不要其他文字):
+{"target_day": <今天+1>, "quantities": {"onigiri": <int>, "bread": <int>, "water": <int>},
+ "cited_announcement_ids": ["N002"], "rationale": "一句可核对的依据, 只写可见证据与动作"}
+若收到校验失败反馈, 请只修正违规项并直接输出新的最终 JSON, 不要再调用工具。"""
+
 # Frozen prompt registry.  "c-v1" is FROZEN (guarded by a hash test): to change the
 # prompt after a post-mortem, ADD a new version (e.g. "c-v2") and re-test it on
 # ``retest_v1``; never edit an existing entry.
-PROMPT_VERSIONS: dict[str, str] = {"c-v1": SYSTEM_PROMPT, "c-v2": C_V2_SYSTEM_PROMPT}
+PROMPT_VERSIONS: dict[str, str] = {
+    "c-v1": SYSTEM_PROMPT,
+    "c-v2": C_V2_SYSTEM_PROMPT,
+    "c-v2-no-ref": C_V2_NO_REF_SYSTEM_PROMPT,
+}
 
-# Per-version capabilities.  Versions other than c-v2 (including temporary test
+# Per-version capabilities.  Versions outside the c-v2 family (including temporary test
 # registrations that reuse the c-v1 text) keep the exact c-v1 behaviour.
-PROMPT_PREVIEW_MODES: dict[str, str] = {"c-v1": "upper_bound", "c-v2": "projected"}
-TURN_BUDGET_PROMPT_VERSIONS = frozenset({"c-v2"})
+PROMPT_PREVIEW_MODES: dict[str, str] = {
+    "c-v1": "upper_bound",
+    "c-v2": "projected",
+    "c-v2-no-ref": "projected",
+}
+TURN_BUDGET_PROMPT_VERSIONS = frozenset({"c-v2", "c-v2-no-ref"})
+# Only this version hides the strategy-B reference order from the model.
+NO_REFERENCE_PROMPT_VERSIONS = frozenset({"c-v2-no-ref"})
 
 
 def available_prompt_versions() -> list[str]:
@@ -278,9 +313,11 @@ class ToolAgentStrategy:
         self._days: list[dict[str, Any]] = []
         self._preview_mode = PROMPT_PREVIEW_MODES.get(prompt_version, "upper_bound")
         self._turn_budget_enabled = prompt_version in TURN_BUDGET_PROMPT_VERSIONS
+        self._include_reference = prompt_version not in NO_REFERENCE_PROMPT_VERSIONS
+        self._tool_definitions = TOOL_DEFINITIONS if self._include_reference else TOOL_DEFINITIONS_NO_REFERENCE
 
     def _add_turn_budget(self, result: dict[str, Any], used_today: int) -> dict[str, Any]:
-        """c-v2 only: tell the model how many requests it has left today.
+        """c-v2 family: tell the model how many requests it has left today.
         c-v1 must stay byte-identical, so this is never called for it."""
         if not self._turn_budget_enabled:
             return result
@@ -299,7 +336,11 @@ class ToolAgentStrategy:
     def decide(self, snapshot: ObservationSnapshot) -> OrderProposal:
         day = snapshot.day
         messages = build_messages(snapshot, self._prompt_version)
-        toolbox = ToolBox(snapshot, preview_mode=self._preview_mode)
+        toolbox = ToolBox(
+            snapshot,
+            preview_mode=self._preview_mode,
+            include_reference=self._include_reference,
+        )
         visible_ids = {a.id for a in snapshot.announcements}
         rules = StoreRules(catalog=snapshot.catalog, max_units_per_sku_per_order=snapshot.max_units_per_sku_per_order)
         rec: dict[str, Any] = {"requests": [], "tool_calls": [], "validation_attempts": []}
@@ -316,7 +357,7 @@ class ToolAgentStrategy:
 
             request = ChatRequest(
                 messages=tuple(copy.deepcopy(m) for m in messages),
-                tools=TOOL_DEFINITIONS,
+                tools=self._tool_definitions,
                 timeout_s=self._timeout_s,
             )
             entry: dict[str, Any] = {"index": used_today, "request_sha256": request_fingerprint(request)}

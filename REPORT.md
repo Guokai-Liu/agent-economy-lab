@@ -2,6 +2,10 @@
 
 [项目首页](README.md) · [故障案例](#failure) · [配对复测](#paired) · [离线演示](docs/DEMO_SCRIPT.md)
 
+[下载历史主评测与配对数据、复算图表](docs/results/) · [查看后续无参考订单对照](docs/NO_REFERENCE.md)
+
+第 7 节的两个版本都可以读取规则 B 的建议订单。后续新增的 `c-v2-no-ref` 仅完成离线验证，未纳入任何历史模型成绩。
+
 > **数据范围**：下文的 `runs/` 路径指本地实验记录，公开仓库仅提供汇总结果和离线样例。
 > - 第 6 节的所有数字来自**确定性规则策略**与**离线 Mock**（`is_real_model=false`），只验证仿真与评测管线，**不是任何模型的表现**；仓库内 `examples/` 也仍全部是 Mock。
 > - 第 7 节已据保存下来的真实模型结果填写：包括 **c-v1 主评测 9 局基线**（`runs/eval_v1_live_c_v1/`）与 **独立复测集 `retest_v1` 3 局配对复测**（`seed=201`，`runs/retest_v1_live_3ep_v1/` vs `runs/retest_v1_live_3ep_v2/`，`agent_mode=live`，`model_id=deepseek-v4.1-flash-1214`）；均为小样本、单模型、单次运行，仅作探索性对照，不宣称统计显著。

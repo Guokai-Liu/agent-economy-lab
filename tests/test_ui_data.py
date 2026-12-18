@@ -464,3 +464,11 @@ def test_the_streamlit_page_renders_the_offline_examples_without_errors():
     shown = [str(w.value) for w in at.warning] + [str(m.value) for m in at.markdown] + [str(i.value) for i in at.info]
     blob = "\n".join(shown)
     assert "合成数据" in blob and "离线模拟响应，不计入真实模型成绩" in blob
+    # The offline story pairs today's procurement with tomorrow's outcomes.
+    assert "DAY 08 → 09" in blob and "B − A" in blob
+    for metric in ("+¥34.00", "+¥28.00", "-4 件", "+6 件"):
+        assert metric in blob
+    at.slider[0].set_value(30).run()
+    assert not at.exception
+    assert any("最后一个营业日" in item.value for item in at.info)
+    assert not any('class="lab-card"' in item.value for item in at.markdown)
