@@ -1,0 +1,10 @@
+scenario,seed,days,agent_mode,is_real_model,model_id,prompt_version,a_net_profit_cents,b_net_profit_cents,c_net_profit_cents,c_minus_b_cents,c_minus_a_cents,a_unmet_rate,b_unmet_rate,c_unmet_rate,a_expired_rate,b_expired_rate,c_expired_rate,b_terminal_cost_cents,c_terminal_cost_cents,c_requests,c_total_tokens,c_latency_samples,c_latency_total_ms,c_latency_mean_ms,c_latency_p50_ms,c_latency_p95_ms,c_latency_p99_ms,c_latency_max_ms,c_api_cost_usd,c_fallback_days,c_fallback_rate,c_system_label
+steady,101,30,mock,false,mock-valid,c-v1,231100,231100,231100,0,0,0.195107,0.195107,0.195107,0.022288,0.022288,0.022288,0,0,87,129349,87,0,0.0,0,0,0,0,,0,0.0,Agent+回退
+steady,102,30,mock,false,mock-valid,c-v1,259800,259800,259800,0,0,0.139321,0.139321,0.139321,0.0158,0.0158,0.0158,0,0,87,129291,87,0,0.0,0,0,0,0,,0,0.0,Agent+回退
+steady,103,30,mock,false,mock-valid,c-v1,242500,242500,242500,0,0,0.197024,0.197024,0.197024,0.015273,0.015273,0.015273,500,500,87,128997,87,0,0.0,0,0,0,0,,0,0.0,Agent+回退
+sudden_closure,101,30,mock,false,mock-valid,c-v1,231300,246300,246300,0,15000,0.228789,0.191925,0.191925,0.022255,0.023338,0.023338,0,0,87,130459,87,0,0.0,0,0,0,0,,0,0.0,Agent+回退
+sudden_closure,102,30,mock,false,mock-valid,c-v1,261700,277500,277500,0,15800,0.169707,0.127142,0.127142,0.013789,0.019255,0.019255,0,0,87,130810,87,0,0.0,0,0,0,0,,0,0.0,Agent+回退
+sudden_closure,103,30,mock,false,mock-valid,c-v1,243000,253500,253500,0,10500,0.231207,0.194761,0.194761,0.014545,0.022023,0.022023,1300,1300,87,130440,87,0,0.0,0,0,0,0,,0,0.0,Agent+回退
+retraction_overlap,101,30,mock,false,mock-valid,c-v1,237400,243600,243600,0,6200,0.197234,0.17739,0.17739,0.016212,0.019355,0.019355,0,0,87,130954,87,0,0.0,0,0,0,0,,0,0.0,Agent+回退
+retraction_overlap,102,30,mock,false,mock-valid,c-v1,260300,266100,266100,0,5800,0.154802,0.135593,0.135593,0.015142,0.019859,0.019859,0,0,87,131186,87,0,0.0,0,0,0,0,,0,0.0,Agent+回退
+retraction_overlap,103,30,mock,false,mock-valid,c-v1,246200,252400,252400,0,6200,0.205607,0.181659,0.181659,0.013728,0.018131,0.018131,1300,1300,87,130609,87,0,0.0,0,0,0,0,,0,0.0,Agent+回退

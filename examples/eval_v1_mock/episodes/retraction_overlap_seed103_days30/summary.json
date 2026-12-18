@@ -1,0 +1,182 @@
+{
+  "scenario": "retraction_overlap",
+  "seed": 103,
+  "days": 30,
+  "net_profit_definition": "final cash - initial cash (all purchases already inside; nothing deducted twice)",
+  "strategies": {
+    "A": {
+      "strategy": "A",
+      "initial_cash_cents": 100000,
+      "final_cash_cents": 346200,
+      "net_profit_cents": 246200,
+      "revenue_cents": 588200,
+      "purchases_cents": 342000,
+      "demand_units": 1712,
+      "unmet_units": 352,
+      "unmet_rate": 0.205607,
+      "received_units": 1384,
+      "expired_units": 19,
+      "expired_rate": 0.013728,
+      "expired_cost_cents": 5700,
+      "terminal_inventory_units": 5,
+      "terminal_inventory_cost_cents": 500,
+      "rejected_orders": 0,
+      "per_sku": {
+        "onigiri": {
+          "demand_units": 605,
+          "unmet_units": 101,
+          "received_units": 523,
+          "expired_units": 19,
+          "expired_cost_cents": 5700,
+          "terminal_inventory_units": 0,
+          "terminal_inventory_cost_cents": 0
+        },
+        "bread": {
+          "demand_units": 421,
+          "unmet_units": 91,
+          "received_units": 330,
+          "expired_units": 0,
+          "expired_cost_cents": 0,
+          "terminal_inventory_units": 0,
+          "terminal_inventory_cost_cents": 0
+        },
+        "water": {
+          "demand_units": 686,
+          "unmet_units": 160,
+          "received_units": 531,
+          "expired_units": 0,
+          "expired_cost_cents": 0,
+          "terminal_inventory_units": 5,
+          "terminal_inventory_cost_cents": 500
+        }
+      }
+    },
+    "B": {
+      "strategy": "B",
+      "initial_cash_cents": 100000,
+      "final_cash_cents": 352400,
+      "net_profit_cents": 252400,
+      "revenue_cents": 610100,
+      "purchases_cents": 357700,
+      "demand_units": 1712,
+      "unmet_units": 311,
+      "unmet_rate": 0.181659,
+      "received_units": 1434,
+      "expired_units": 26,
+      "expired_rate": 0.018131,
+      "expired_cost_cents": 7800,
+      "terminal_inventory_units": 7,
+      "terminal_inventory_cost_cents": 1300,
+      "rejected_orders": 0,
+      "per_sku": {
+        "onigiri": {
+          "demand_units": 605,
+          "unmet_units": 77,
+          "received_units": 554,
+          "expired_units": 26,
+          "expired_cost_cents": 7800,
+          "terminal_inventory_units": 0,
+          "terminal_inventory_cost_cents": 0
+        },
+        "bread": {
+          "demand_units": 421,
+          "unmet_units": 78,
+          "received_units": 345,
+          "expired_units": 0,
+          "expired_cost_cents": 0,
+          "terminal_inventory_units": 2,
+          "terminal_inventory_cost_cents": 800
+        },
+        "water": {
+          "demand_units": 686,
+          "unmet_units": 156,
+          "received_units": 535,
+          "expired_units": 0,
+          "expired_cost_cents": 0,
+          "terminal_inventory_units": 5,
+          "terminal_inventory_cost_cents": 500
+        }
+      }
+    },
+    "C": {
+      "strategy": "C",
+      "initial_cash_cents": 100000,
+      "final_cash_cents": 352400,
+      "net_profit_cents": 252400,
+      "revenue_cents": 610100,
+      "purchases_cents": 357700,
+      "demand_units": 1712,
+      "unmet_units": 311,
+      "unmet_rate": 0.181659,
+      "received_units": 1434,
+      "expired_units": 26,
+      "expired_rate": 0.018131,
+      "expired_cost_cents": 7800,
+      "terminal_inventory_units": 7,
+      "terminal_inventory_cost_cents": 1300,
+      "rejected_orders": 0,
+      "per_sku": {
+        "onigiri": {
+          "demand_units": 605,
+          "unmet_units": 77,
+          "received_units": 554,
+          "expired_units": 26,
+          "expired_cost_cents": 7800,
+          "terminal_inventory_units": 0,
+          "terminal_inventory_cost_cents": 0
+        },
+        "bread": {
+          "demand_units": 421,
+          "unmet_units": 78,
+          "received_units": 345,
+          "expired_units": 0,
+          "expired_cost_cents": 0,
+          "terminal_inventory_units": 2,
+          "terminal_inventory_cost_cents": 800
+        },
+        "water": {
+          "demand_units": 686,
+          "unmet_units": 156,
+          "received_units": 535,
+          "expired_units": 0,
+          "expired_cost_cents": 0,
+          "terminal_inventory_units": 5,
+          "terminal_inventory_cost_cents": 500
+        }
+      }
+    }
+  },
+  "agent": {
+    "C": {
+      "agent_mode": "mock",
+      "is_real_model": false,
+      "model_id": "mock-valid",
+      "prompt_version": "c-v1",
+      "decision_days": 29,
+      "max_requests": 900,
+      "max_requests_per_day": 3,
+      "total_requests": 87,
+      "prompt_tokens": 126216,
+      "completion_tokens": 4393,
+      "total_tokens": 130609,
+      "tokens_estimated": true,
+      "estimated_api_cost_usd": null,
+      "fallback_days": 0,
+      "fallback_rate": 0.0,
+      "fallback_reasons": {},
+      "corrections_used": 0,
+      "corrections_succeeded": 0,
+      "notice": "离线模拟响应，不计入真实模型成绩"
+    }
+  },
+  "not_applicable_to_rule_strategies": {
+    "strategies": [
+      "A",
+      "B"
+    ],
+    "fields": [
+      "model_api_cost",
+      "fallback_rate"
+    ]
+  }
+}

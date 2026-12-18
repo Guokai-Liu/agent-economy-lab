@@ -1,0 +1,206 @@
+{
+  "schema": "eval_summary/v1",
+  "suite": "eval_v1",
+  "frozen_suite_complete": true,
+  "suite_scenarios": [
+    "steady",
+    "sudden_closure",
+    "retraction_overlap"
+  ],
+  "suite_seeds": [
+    101,
+    102,
+    103
+  ],
+  "run_tag": null,
+  "scenarios": [
+    "steady",
+    "sudden_closure",
+    "retraction_overlap"
+  ],
+  "seeds": [
+    101,
+    102,
+    103
+  ],
+  "days": 30,
+  "strategies": [
+    "A",
+    "B",
+    "C"
+  ],
+  "episodes": 9,
+  "agent_mode": "mock",
+  "is_real_model": false,
+  "model_id": "mock-valid",
+  "prompt_version": "c-v1",
+  "total_latency_ms": 0,
+  "mean_latency_ms": 0.0,
+  "p95_latency_ms": 0,
+  "max_latency_ms": 0,
+  "latency": {
+    "count": 783,
+    "total_ms": 0,
+    "mean_ms": 0.0,
+    "p50_ms": 0,
+    "p95_ms": 0,
+    "p99_ms": 0,
+    "min_ms": 0,
+    "max_ms": 0,
+    "request_attempts": 783,
+    "untimed_requests": 0,
+    "coverage_rate": 1.0
+  },
+  "latency_note": "per-request adapter latency_ms (integer ms); None values are untimed requests (e.g. timeouts / API errors) and are excluded from percentiles",
+  "config": {
+    "mock_profile": null,
+    "fault_plan": null,
+    "max_requests": 900,
+    "request_timeout_s": 60.0,
+    "max_requests_per_day": 3,
+    "out_dir": "examples/eval_v1_mock"
+  },
+  "c_system_label": "Agent+回退",
+  "c_minus_b_all_cents": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "c_minus_b_mean_cents": 0.0,
+  "wins": 0,
+  "ties": 9,
+  "losses": 0,
+  "c_minus_a_all_cents": [
+    0,
+    0,
+    0,
+    15000,
+    15800,
+    10500,
+    6200,
+    5800,
+    6200
+  ],
+  "c_minus_a_mean_cents": 6611.11,
+  "worst_episode": {
+    "scenario": "steady",
+    "seed": 101,
+    "c_minus_b_cents": 0,
+    "episode_dir": "examples/eval_v1_mock/episodes/steady_seed101_days30",
+    "top_divergence_days": [],
+    "replay_command": "python -m economy replay examples/eval_v1_mock/episodes/steady_seed101_days30 --days 1 3 --strategies B C",
+    "inspect_command": "python -m economy inspect-diff examples/eval_v1_mock/episodes/steady_seed101_days30 --base B --target C"
+  },
+  "by_scenario": {
+    "steady": {
+      "episodes": 3,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "c_minus_b_all_cents": [
+        0,
+        0,
+        0
+      ],
+      "c_minus_b_mean_cents": 0.0,
+      "wins": 0,
+      "ties": 3,
+      "losses": 0,
+      "worst_seed": 101,
+      "worst_c_minus_b_cents": 0,
+      "mean_net_profit_cents": {
+        "a": 244466.67,
+        "b": 244466.67,
+        "c": 244466.67
+      }
+    },
+    "sudden_closure": {
+      "episodes": 3,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "c_minus_b_all_cents": [
+        0,
+        0,
+        0
+      ],
+      "c_minus_b_mean_cents": 0.0,
+      "wins": 0,
+      "ties": 3,
+      "losses": 0,
+      "worst_seed": 101,
+      "worst_c_minus_b_cents": 0,
+      "mean_net_profit_cents": {
+        "a": 245333.33,
+        "b": 259100.0,
+        "c": 259100.0
+      }
+    },
+    "retraction_overlap": {
+      "episodes": 3,
+      "seeds": [
+        101,
+        102,
+        103
+      ],
+      "c_minus_b_all_cents": [
+        0,
+        0,
+        0
+      ],
+      "c_minus_b_mean_cents": 0.0,
+      "wins": 0,
+      "ties": 3,
+      "losses": 0,
+      "worst_seed": 101,
+      "worst_c_minus_b_cents": 0,
+      "mean_net_profit_cents": {
+        "a": 247966.67,
+        "b": 254033.33,
+        "c": 254033.33
+      }
+    }
+  },
+  "model_api": {
+    "note": "model/API figures are separate from the virtual store cash",
+    "total_requests": 783,
+    "max_requests": 900,
+    "budget_used": 783,
+    "total_tokens": 1172095,
+    "tokens_estimated": true,
+    "total_api_cost_usd": null,
+    "latency": {
+      "count": 783,
+      "total_ms": 0,
+      "mean_ms": 0.0,
+      "p50_ms": 0,
+      "p95_ms": 0,
+      "p99_ms": 0,
+      "min_ms": 0,
+      "max_ms": 0,
+      "request_attempts": 783,
+      "untimed_requests": 0,
+      "coverage_rate": 1.0
+    }
+  },
+  "total_requests": 783,
+  "total_tokens": 1172095,
+  "total_api_cost_usd": null,
+  "decision_days": 261,
+  "fallback_days": 0,
+  "overall_fallback_rate": 0.0,
+  "fallback_reasons": {},
+  "corrections_used": 0,
+  "corrections_succeeded": 0,
+  "disclaimer": "离线模拟响应，不计入真实模型成绩。Mock 下 C 复现 B 的参考订货量(或回退到 B)，C−B 差值只反映管线、故障注入与预算耗尽，不反映任何模型能力。小样本(每情景仅少数种子)仅作探索性对照，不宣称统计显著；差值是同一不可变需求序列下的配对差，不代表真实商店收益。"
+}
