@@ -1,6 +1,8 @@
 # Agent Economy Lab · 实验报告
 
-> **状态声明（请先读）**
+[项目首页](README.md) · [故障案例](#failure) · [配对复测](#paired) · [离线演示](docs/DEMO_SCRIPT.md)
+
+> **数据范围**：下文的 `runs/` 路径指本地实验记录，公开仓库仅提供汇总结果和离线样例。
 > - 第 6 节的所有数字来自**确定性规则策略**与**离线 Mock**（`is_real_model=false`），只验证仿真与评测管线，**不是任何模型的表现**；仓库内 `examples/` 也仍全部是 Mock。
 > - 第 7 节已据保存下来的真实模型结果填写：包括 **c-v1 主评测 9 局基线**（`runs/eval_v1_live_c_v1/`）与 **独立复测集 `retest_v1` 3 局配对复测**（`seed=201`，`runs/retest_v1_live_3ep_v1/` vs `runs/retest_v1_live_3ep_v2/`，`agent_mode=live`，`model_id=deepseek-v4.1-flash-1214`）；均为小样本、单模型、单次运行，仅作探索性对照，不宣称统计显著。
 > - 全部为合成数据，不代表真实商店收益；没有企业委托或赛事背书。灵感来源：[Project Vend](https://www.anthropic.com/research/project-vend-1)、[Vending-Bench 2](https://andonlabs.com/evals/vending-bench-2)；本项目为独立设计的简化实验，不声称复现任何官方成绩。
@@ -53,7 +55,7 @@
 
 ## 5. M1–M4 与 v0.5 的确定性验证（不依赖任何模型）
 
-| 阶段 | 内容 | 原生 pytest（总控台本机验收记录） |
+| 阶段 | 内容 | 原生 pytest（本地测试记录） |
 |---|---|---|
 | M1 离线模拟 | 引擎、策略 A/B、演示公告、CLI、守恒 / FIFO / 保质期 / 防泄漏 / 同种子重复 | 72 passed（`docs/DECISIONS.md` 记录） |
 | M2 Agent | 只读工具、Mock / Live 适配器、纠错、回退、可观测性、密钥清洗 | 174 passed（`docs/DECISIONS.md` 记录） |
@@ -157,6 +159,8 @@
 - C−B **全部 9 局（分）**：`[-14800, -37700, -13500, -5800, -47100, -16600, -29700, -27900, -19700]`，合计 **−212,800 分（−¥2,128）**。
 - C 的未满足率 17.32%–26.77%，过期率 3.93%–5.68%。
 
+<a id="failure"></a>
+
 ### 7.3 最差一局复盘（沿 公告 → 工具返回 → 下单 → 次日结果）
 
 最差一局：`runs/eval_v1_live_c_v1/episodes/sudden_closure_seed102_days30`。
@@ -176,13 +180,15 @@ python -m economy replay runs/eval_v1_live_c_v1/episodes/sudden_closure_seed102_
 | 根因判断 | `surviving_tonight_if_no_sales` 是**未扣今日预计销量**的上限，模型把在库 15 件面包 / 25 件水误当成明早可用余货，导致第 1 天少订 15 件面包与 25 件水。全 9 局归因合计 −¥1,863（87.5%）。另 −¥265（12.5%）来自 1 天保质期饭团过度超订（毛利 ¥2 < 报废亏 ¥3）；27/27 次回退都是 `max_turns_exceeded`（其中 24 次第 3 轮仍调 `quote_order`，3 次第 3 轮初稿违规无剩余轮次纠错） |
 | 是否为真实失败 | 是真实模型失败（`agent_mode=live`, `is_real_model=true`），不是故障注入 |
 
-### 7.4 提出的一项改动
+### 7.4 c-v2 的工具与提示词改动
 
 | 项 | 内容 |
 |---|---|
 | 改动描述 | 新增 `c-v2`：`quote_order` 用 `preview_mode="projected"`（扣今日预计销量与今晚到期品后的公开规则净结转）；提示词写明时序、公开商品损益/保质期差异与轮次纪律；每次工具返回附 `_turn_budget` |
 | 对应的失败证据（引用 7.3） | 第 1 天 `surviving_tonight_if_no_sales` 15/25 触发 20/0/0 的少订 → 第 2 天缺货 +36 件、净现金流 −¥157.00；以及 27/27 次 `max_turns_exceeded` |
 | 新 `prompt_version` 与改动 diff | `economy/strategies/c_agent.py` 的 `PROMPT_VERSIONS["c-v2"]`（`c-v1` 文本和 sha256 未改）；`economy/tools/quote.py` 的 `preview_mode`；`economy/tools/registry.py` 的 `ToolBox` 透传；`c_agent.py` 的 `_turn_budget` |
+
+<a id="paired"></a>
 
 ### 7.5 在独立复测集上复测（`retest_v1`，3 局配对子集 `seed=201`）
 
