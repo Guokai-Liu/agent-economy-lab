@@ -1,0 +1,5 @@
+order_id,line_no,sku,ordered_qty,unit_cost_cents,expected_day
+PO-1001,1,onigiri,20,300,2
+PO-1001,2,bread,10,400,2
+PO-1002,1,water,10,100,2
+PO-1003,1,water,15,100,5

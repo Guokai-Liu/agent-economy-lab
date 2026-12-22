@@ -1,0 +1,37 @@
+run_label,suite,scenario,seed,days,strategy_code,strategy_name,prompt_version,model_id,is_real_model,is_mock,net_profit_cents,revenue_cents,purchases_cents,demand_units,unmet_units,unmet_rate,received_units,expired_units,expired_rate,terminal_units,terminal_cost_cents,gross_margin_cents,forecast_samples,forecast_mae,forecast_wape,total_requests,fallback_days,notes
+v2_development_301_302,v2_development,steady,301,30,fixed,固定量补货（公开先验）,N/A,N/A,0,0,265900,700900,435000,1741,71,0.0408,1800,98,0.0544,32,6500,303400,0,,,,,synthetic
+v2_development_301_302,v2_development,steady,301,30,A,A 历史 7 日均,N/A,N/A,0,0,247700,594600,346900,1741,311,0.1786,1462,32,0.0219,0,0,257300,87,4.7265,0.246084,,,synthetic
+v2_development_301_302,v2_development,steady,301,30,B,B 公告调整,N/A,N/A,0,0,247700,594600,346900,1741,311,0.1786,1462,32,0.0219,0,0,257300,87,4.7265,0.246084,,,synthetic
+v2_development_301_302,v2_development,steady,301,30,ses,SES 指数平滑（无缓冲）,N/A,N/A,0,0,247800,599400,351600,1741,320,0.1838,1458,37,0.0254,0,0,258900,87,4.8103,0.250445,,,synthetic
+v2_development_301_302,v2_development,steady,301,30,ses_ss,SES + 安全库存,N/A,N/A,0,0,261000,628100,367100,1741,229,0.1315,1550,37,0.0239,1,100,272200,87,4.5025,0.234419,,,synthetic
+v2_development_301_302,v2_development,steady,301,30,C_mock,C Mock（c-v2）,c-v2,mock-valid,0,1,247700,594600,346900,1741,311,0.1786,1462,32,0.0219,0,0,257300,0,,,87,0,synthetic; Mock 仅验证流程
+v2_development_301_302,v2_development,steady,302,30,fixed,固定量补货（公开先验）,N/A,N/A,0,0,253500,688500,435000,1678,48,0.0286,1800,107,0.0594,63,9300,297600,0,,,,,synthetic
+v2_development_301_302,v2_development,steady,302,30,A,A 历史 7 日均,N/A,N/A,0,0,235500,567900,332400,1678,281,0.1675,1433,32,0.0223,4,400,245500,87,4.0234,0.215539,,,synthetic
+v2_development_301_302,v2_development,steady,302,30,B,B 公告调整,N/A,N/A,0,0,235500,567900,332400,1678,281,0.1675,1433,32,0.0223,4,400,245500,87,4.0234,0.215539,,,synthetic
+v2_development_301_302,v2_development,steady,302,30,ses,SES 指数平滑（无缓冲）,N/A,N/A,0,0,242700,587200,344500,1678,232,0.1383,1488,36,0.0242,6,600,254100,87,3.7843,0.202728,,,synthetic
+v2_development_301_302,v2_development,steady,302,30,ses_ss,SES + 安全库存,N/A,N/A,0,0,262200,633100,370900,1678,155,0.0924,1569,36,0.0229,10,1000,274000,87,3.4634,0.185539,,,synthetic
+v2_development_301_302,v2_development,steady,302,30,C_mock,C Mock（c-v2）,c-v2,mock-valid,0,1,235500,567900,332400,1678,281,0.1675,1433,32,0.0223,4,400,245500,0,,,87,0,synthetic; Mock 仅验证流程
+v2_development_301_302,v2_development,sudden_closure,301,30,fixed,固定量补货（公开先验）,N/A,N/A,0,0,282000,717000,435000,1815,120,0.0661,1800,75,0.0417,30,5700,310200,0,,,,,synthetic
+v2_development_301_302,v2_development,sudden_closure,301,30,A,A 历史 7 日均,N/A,N/A,0,0,247700,594600,346900,1815,385,0.2121,1462,32,0.0219,0,0,257300,87,5.5771,0.278055,,,synthetic
+v2_development_301_302,v2_development,sudden_closure,301,30,B,B 公告调整,N/A,N/A,0,0,260800,634000,373200,1815,319,0.1758,1539,43,0.0279,0,0,273700,87,5.0288,0.25072,,,synthetic
+v2_development_301_302,v2_development,sudden_closure,301,30,ses,SES 指数平滑（无缓冲）,N/A,N/A,0,0,248500,600400,351900,1815,392,0.216,1459,36,0.0247,0,0,259300,87,5.6411,0.281245,,,synthetic
+v2_development_301_302,v2_development,sudden_closure,301,30,ses_ss,SES + 安全库存,N/A,N/A,0,0,265700,639100,373400,1815,281,0.1548,1572,37,0.0235,1,100,277000,87,5.2891,0.263696,,,synthetic
+v2_development_301_302,v2_development,sudden_closure,301,30,C_mock,C Mock（c-v2）,c-v2,mock-valid,0,1,260800,634000,373200,1815,319,0.1758,1539,43,0.0279,0,0,273700,0,,,87,0,synthetic; Mock 仅验证流程
+v2_development_301_302,v2_development,sudden_closure,302,30,fixed,固定量补货（公开先验）,N/A,N/A,0,0,280100,715100,435000,1749,75,0.0429,1800,67,0.0372,59,8300,308800,0,,,,,synthetic
+v2_development_301_302,v2_development,sudden_closure,302,30,A,A 历史 7 日均,N/A,N/A,0,0,246000,590900,344900,1749,309,0.1767,1475,29,0.0197,6,600,255300,87,4.3978,0.225727,,,synthetic
+v2_development_301_302,v2_development,sudden_closure,302,30,B,B 公告调整,N/A,N/A,0,0,253200,616600,363400,1749,262,0.1498,1533,40,0.0261,6,600,265800,87,3.9265,0.201538,,,synthetic
+v2_development_301_302,v2_development,sudden_closure,302,30,ses,SES 指数平滑（无缓冲）,N/A,N/A,0,0,252000,607100,355100,1749,269,0.1538,1519,33,0.0217,6,600,262500,87,4.2138,0.216286,,,synthetic
+v2_development_301_302,v2_development,sudden_closure,302,30,ses_ss,SES + 安全库存,N/A,N/A,0,0,269400,648100,378700,1749,199,0.1138,1593,33,0.0207,10,1000,280300,87,3.9385,0.202155,,,synthetic
+v2_development_301_302,v2_development,sudden_closure,302,30,C_mock,C Mock（c-v2）,c-v2,mock-valid,0,1,253200,616600,363400,1749,262,0.1498,1533,40,0.0261,6,600,265800,0,,,87,0,synthetic; Mock 仅验证流程
+v2_development_301_302,v2_development,retraction_overlap,301,30,fixed,固定量补货（公开先验）,N/A,N/A,0,0,276600,711600,435000,1772,85,0.048,1800,81,0.045,32,6500,307900,0,,,,,synthetic
+v2_development_301_302,v2_development,retraction_overlap,301,30,A,A 历史 7 日均,N/A,N/A,0,0,251200,602100,350900,1772,331,0.1868,1472,31,0.0211,0,0,260500,87,4.9318,0.252094,,,synthetic
+v2_development_301_302,v2_development,retraction_overlap,301,30,B,B 公告调整,N/A,N/A,0,0,257900,622200,364300,1772,287,0.162,1522,37,0.0243,0,0,269000,87,4.6338,0.236863,,,synthetic
+v2_development_301_302,v2_development,retraction_overlap,301,30,ses,SES 指数平滑（无缓冲）,N/A,N/A,0,0,251600,607600,356000,1772,339,0.1913,1469,36,0.0245,0,0,262400,87,5.0031,0.255741,,,synthetic
+v2_development_301_302,v2_development,retraction_overlap,301,30,ses_ss,SES + 安全库存,N/A,N/A,0,0,264800,636300,371500,1772,248,0.14,1561,36,0.0231,1,100,275700,87,4.7218,0.241359,,,synthetic
+v2_development_301_302,v2_development,retraction_overlap,301,30,C_mock,C Mock（c-v2）,c-v2,mock-valid,0,1,257900,622200,364300,1772,287,0.162,1522,37,0.0243,0,0,269000,0,,,87,0,synthetic; Mock 仅验证流程
+v2_development_301_302,v2_development,retraction_overlap,302,30,fixed,固定量补货（公开先验）,N/A,N/A,0,0,261700,696700,435000,1712,70,0.0409,1800,95,0.0528,63,9300,301100,0,,,,,synthetic
+v2_development_301_302,v2_development,retraction_overlap,302,30,A,A 历史 7 日均,N/A,N/A,0,0,235500,567900,332400,1712,315,0.184,1433,32,0.0223,4,400,245500,87,4.4142,0.231626,,,synthetic
+v2_development_301_302,v2_development,retraction_overlap,302,30,B,B 公告调整,N/A,N/A,0,0,240900,586000,345100,1712,284,0.1659,1471,39,0.0265,4,400,253000,87,4.2326,0.222096,,,synthetic
+v2_development_301_302,v2_development,retraction_overlap,302,30,ses,SES 指数平滑（无缓冲）,N/A,N/A,0,0,242700,587200,344500,1712,266,0.1554,1488,36,0.0242,6,600,254100,87,4.1751,0.219078,,,synthetic
+v2_development_301_302,v2_development,retraction_overlap,302,30,ses_ss,SES + 安全库存,N/A,N/A,0,0,263700,636600,372900,1712,184,0.1075,1574,36,0.0229,10,1000,275500,87,3.8329,0.201123,,,synthetic
+v2_development_301_302,v2_development,retraction_overlap,302,30,C_mock,C Mock（c-v2）,c-v2,mock-valid,0,1,240900,586000,345100,1712,284,0.1659,1471,39,0.0265,4,400,253000,0,,,87,0,synthetic; Mock 仅验证流程

@@ -1,0 +1,4 @@
+receipt_id,order_id,line_no,sku,received_qty,received_day,expiry_day,note
+RCT-1001-A,PO-1001,1,onigiri,15,2,2,到期日只收15，余5未交
+RCT-1001-B,PO-1001,2,bread,10,2,3,按期足量
+RCT-1001-C,PO-1001,1,onigiri,5,3,3,次日补齐5件，但历史按期结果仍未达标

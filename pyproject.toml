@@ -23,7 +23,10 @@ ui = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["economy*"]
+include = ["economy*", "supply*"]
+
+[tool.setuptools]
+py-modules = ["supply_app"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

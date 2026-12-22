@@ -1,0 +1,11 @@
+sale_id,day,sku,units_sold,sold_out,revenue_cents
+S-D1-ONIGIRI,1,onigiri,8,0,4000
+S-D1-BREAD,1,bread,12,0,8400
+S-D1-WATER,1,water,20,0,4000
+S-D2-ONIGIRI,2,onigiri,12,0,6000
+S-D2-BREAD,2,bread,10,0,7001
+S-D2-WATER,2,water,6,0,1200
+S-D3-ONIGIRI,3,onigiri,4,0,2000
+S-D3-BREAD,3,bread,6,0,4200
+S-D3-WATER,3,water,4,1,800
+S-D1-WATER,1,water,19,0,3800

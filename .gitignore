@@ -20,6 +20,7 @@ build/
 runs/
 outputs/
 *.log
+.supply_data/
 
 # OS / Editor
 .DS_Store

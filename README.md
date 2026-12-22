@@ -1,7 +1,26 @@
 # Agent Economy Lab
 
 [![CI](https://github.com/Guokai-Liu/agent-economy-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Guokai-Liu/agent-economy-lab/actions/workflows/ci.yml)
-[实验报告](REPORT.md) · [两分钟回放](docs/DEMO_SCRIPT.md) · [无参考订单对照](docs/NO_REFERENCE.md) · [命令与技术参考](docs/GUIDE.md)
+[实验报告](REPORT.md) · [V2 供应链工作台](docs/V2_WORKBENCH.md) · [三分钟演示](docs/V2_DEMO_SCRIPT.md) · [两分钟回放](docs/DEMO_SCRIPT.md) · [无参考订单对照](docs/NO_REFERENCE.md) · [命令与技术参考](docs/GUIDE.md)
+
+## 新增：智能补货与供应链决策工作台（V2.0–V2.2）
+
+原来的 `app.py` 继续作为只读回放查看器；另加一个面向需求计划员、采购员、仓管和业务分析人员的中文离线工作台，用合成数据串起
+**经营概览 → 补货决策 → 模拟采购 → 分批收货 → 异常跟踪 → 分析助手**：
+
+```bash
+python -m streamlit run supply_app.py
+```
+
+- **经营概览**：按运行 / 策略 / 商品 / 日期筛选，查看缺货率、报废率、毛利、库存周转、预测误差，逐局下钻当天库存与下单，整局净收益单独列示。
+- **补货决策**：并列固定量、A、B、SES、SES+安全库存、C Mock 六种策略；逐 SKU 对照预测、预计结转、缓冲、再订货点、上限与资金裁剪。
+- **采购与收货**：从可见仿真快照新建独立沙盒，确认模拟采购单，登记分批到货，重复提交幂等，超收拒绝，保留到期/逾期补齐历史。
+- **分析助手**：离线确定性规则路由（不是大模型），白名单只读查询，返回筛选、对照期、数字、明细来源、观察、建议与限制；可下载动态库存周报。
+- **数据导入与检查**：CSV 与真正的 `.xlsx` 工作簿模板、正常样例、含错样例；逐行校验、错误表下载、原子入账、业务键重导幂等。
+
+首次启动自动载入确定性合成示例（SQLite 在 `.supply_data/workbench.sqlite3`）；侧栏可重置，采购页可从同一快照重复新建独立副本。
+模板在 `templates/v2/`，V2 开发配对结果在 `examples/v2_supply/`，表关系/指标字典/验收命令见 [V2 工作台文档](docs/V2_WORKBENCH.md)，
+三分钟演示步骤见 [V2 演示脚本](docs/V2_DEMO_SCRIPT.md)。整个 V2 流程离线、零模型调用、零外发。
 
 **一个能调用工具的 LLM Agent，能比规则策略更会补货吗？**
 

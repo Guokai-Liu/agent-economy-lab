@@ -1,0 +1,7 @@
+strategy_code,strategy_name,episodes,demand_units,unmet_units,unmet_rate,received_units,expired_units,expired_rate,revenue_cents,cogs_cents,gross_margin_cents,gross_margin_rate,net_profit_mean_cents,net_profit_total_cents,forecast_samples,forecast_mae,forecast_wape,forecast_method,note
+fixed,固定量补货（公开先验）,6,10467,469,0.044807,10800,523,0.048426,4229800,2400800,1829000,0.432408,269966.67,1619800,0,,,不适用（无显式预测）,固定量不产生预测；N/A
+A,A 历史 7 日均,6,10467,1932,0.18458,8737,188,0.021518,3518000,1996600,1521400,0.432462,243933.33,1463600,522,4.6785,0.241917,A：近7日平均销量,synthetic; paired world
+B,B 公告调整,6,10467,1744,0.166619,8960,223,0.024888,3621300,2057000,1564300,0.431972,249333.33,1496000,522,4.4286,0.228998,B：近7日平均×公告倍率,synthetic; paired world
+ses,SES 指数平滑（无缓冲）,6,10467,1818,0.173689,8881,214,0.024096,3588900,2037600,1551300,0.432249,247550.0,1485300,522,4.6046,0.238098,SES α=0.30，无缓冲,synthetic; paired world
+ses_ss,SES + 安全库存,6,10467,1296,0.123818,9419,215,0.022826,3821300,2166600,1654700,0.43302,264466.67,1586800,522,4.2914,0.221901,SES α=0.30 + 安全库存,synthetic; paired world
+C_mock,C Mock（c-v2）,6,10467,1744,0.166619,8960,223,0.024888,3621300,2057000,1564300,0.431972,249333.33,1496000,0,,,不适用（无显式预测）,C Mock valid (c-v2) 直接采用参考订单，等于 B；不是真实模型成绩
